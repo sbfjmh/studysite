@@ -1,0 +1,107 @@
+name: 构建健身环攻略到 /ring-fit/
+
+
+
+on:
+
+  workflow_dispatch:
+
+
+
+permissions:
+
+  contents: write
+
+
+
+jobs:
+
+  build:
+
+    runs-on: ubuntu-latest
+
+    steps:
+
+      - name: 取出主站仓库
+
+        uses: actions/checkout@v4
+
+
+
+      - name: 取出 ring-fit 源码
+
+        uses: actions/checkout@v4
+
+        with:
+
+          repository: sbfjmh/ring-fit
+
+          ref: master
+
+          path: ring-fit-src
+
+
+
+      - name: 装 Node 16
+
+        uses: actions/setup-node@v4
+
+        with:
+
+          node-version: '16'
+
+
+
+      - name: 安装依赖
+
+        working-directory: ring-fit-src
+
+        run: npm install --legacy-peer-deps --no-audit --no-fund
+
+
+
+      - name: 构建
+
+        working-directory: ring-fit-src
+
+        run: npm run build
+
+
+
+      - name: 把产物放进 /ring-fit/
+
+        run: |
+
+          rm -rf ring-fit
+
+          mkdir -p ring-fit
+
+          cp -r ring-fit-src/dist/. ring-fit/
+
+          test -f ring-fit/index.html
+
+          test -f ring-fit/LICENSE.txt
+
+
+
+      - name: 提交回主站
+
+        run: |
+
+          git config user.name "github-actions[bot]"
+
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+          git add -f ring-fit
+
+          if git diff --staged --quiet; then
+
+            echo "产物无变化，跳过提交"
+
+            exit 0
+
+          fi
+
+          git commit -m "chore: update ring-fit static build"
+
+          git push
